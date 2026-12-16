@@ -19,7 +19,7 @@ type Route =
   | { name: 'image'; id: string; isNew: boolean }
   | { name: 'chart'; category: string; favOnly: boolean }
   | { name: 'import' }
-  | { name: 'match' }
+  | { name: 'match'; hexes?: string[] }
   | { name: 'settings'; group?: Group }
 
 function parseHash(): Route {
@@ -31,7 +31,7 @@ function parseHash(): Route {
   if (parts[0] === 'edit' && parts[1]) return { name: 'edit', id: parts[1] }
   if (parts[0] === 'image' && parts[1]) return { name: 'image', id: parts[1], isNew: q.get('new') === '1' }
   if (parts[0] === 'import') return { name: 'import' }
-  if (parts[0] === 'match') return { name: 'match' }
+  if (parts[0] === 'match') return { name: 'match', hexes: q.get('hex')?.split(',').filter(h => /^[0-9a-f]{6}$/i.test(h)).map(h => '#' + h) }
   if (parts[0] === 'settings') return { name: 'settings', group: q.get('g') === 'skincare' ? 'skincare' : undefined }
   if (parts[0] === 'chart') return { name: 'chart', category: q.get('c') ?? 'all', favOnly: q.get('fav') === '1' }
   return { name: 'list', category: q.get('c') ?? undefined, group: q.get('g') === 'skincare' ? 'skincare' : q.get('g') === 'makeup' ? 'makeup' : undefined, open: q.get('open') ?? undefined }
@@ -96,7 +96,7 @@ export default function App() {
     case 'settings':
       return <SettingsPage items={items} settings={settings} onSave={saveSettings} initialGroup={route.group} />
     case 'match':
-      return <MatchPage items={items} onChanged={reload} />
+      return <MatchPage items={items} onChanged={reload} start={route.hexes} />
     case 'import':
       return <ImportPage items={items} brands={brands} onChanged={reload} onSaved={async () => { await reload(); replace('/') }} />
     case 'new':

@@ -82,7 +82,7 @@ export default function ListPage({ items: allItems, error, category, group: grou
   const [sort, setSortState] = useState<Sort>(readSort)
   const setSort = (s: Sort) => { setSortState(s); store.set(sortKey, s) }
   const viewKey = skin ? 'view-skincare' : 'view'
-  const readView = (): View => { const v = store.get(viewKey); return v === 'list' || v === 'cards' ? v : skin ? 'list' : 'cards' }
+  const readView = (): View => { const v = store.get(viewKey); return v === 'list' || v === 'cards' ? v : 'list' }
   const [view, setView] = useState<View>(readView)
   const changeView = (v: View) => { setView(v); store.set(viewKey, v) }
   // switching between makeup and skincare: that half's own sort and view
@@ -145,6 +145,28 @@ export default function ListPage({ items: allItems, error, category, group: grou
     location.replace('#' + (next === 'all' ? `/?g=${group}` : `/?c=${next}`))
   }
 
+  // the masthead numbers: makeup shows its biggest categories and top brand; skincare what needs attention
+  const stats = useMemo(() => {
+    const list = items ?? []
+    const brandCount = new Map<string, number>()
+    for (const p of list) if (p.brand) brandCount.set(p.brand, (brandCount.get(p.brand) ?? 0) + 1)
+    const cells: { value: string | number; label: string; tone?: string }[] = []
+    if (skin) {
+      const st = list.map(p => lifeStatus(p))
+      cells.push({ value: st.filter(x => x.level === 'past').length, label: 'Expired', tone: 'past' })
+      cells.push({ value: st.filter(x => x.level === 'soon').length, label: 'Use soon', tone: 'soon' })
+      cells.push({ value: list.reduce((n, p) => n + Math.max(0, (p.quantity ?? 1) - 1), 0), label: 'Backups' })
+      cells.push({ value: list.filter(p => p.openedOn && p.quantity !== 0).length, label: 'Open' })
+    } else {
+      const top = cats.map(c => ({ c, n: list.filter(p => p.category === c.key).length })).filter(x => x.n > 0)
+        .sort((a, b) => b.n - a.n).slice(0, 3)
+      for (const t of top) cells.push({ value: t.n, label: t.c.label })
+      const best = [...brandCount].sort((a, b) => b[1] - a[1])[0]
+      if (best) cells.push({ value: best[0], label: `Top · ${best[1]}` })
+    }
+    return { brands: brandCount.size, cells }
+  }, [items, skin]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // keep the selected chip in view when the category changes (by swipe or tap).
   // Scroll only the chip row: scrollIntoView would also scroll the page itself (sideways and up/down).
   useEffect(() => {
@@ -156,21 +178,24 @@ export default function ListPage({ items: allItems, error, category, group: grou
 
   return (
     <div className="app" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      {/* masthead: scrolls away; the tabs, chips and search below stay pinned */}
+      <div className="masthead">
+        <div className="mh-eyebrow">The collection</div>
+        <h1 className="mh-title">Vanity</h1>
+        <div className="mh-sub">{total} {total === 1 ? 'item' : 'items'} · {stats.brands} {stats.brands === 1 ? 'brand' : 'brands'}</div>
+        <div className="mh-rule" aria-hidden="true"><span>✦</span></div>
+        {stats.cells.length > 0 && (
+          <div className="mh-stats">
+            {stats.cells.map(c => (
+              <div key={c.label} className={'mh-stat' + (c.tone ? ' ' + c.tone : '')}>
+                <div className="v">{c.value}</div><div className="l">{c.label}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       <header className="top">
-        <div className="title-row">
-          <h1 className="title">Vanity{total > 0 && <small>{total} {total === 1 ? "item" : "items"}</small>}</h1>
-          <span className="spacer" />
-          {!skin && (cat === 'all' ? allCount : counts[cat] ?? 0) > 0 && (
-            <button className="link-btn" onClick={() => go(`/chart?c=${cat}${favOnly ? '&fav=1' : ''}`)}>View all as chart</button>
-          )}
-          <button className="icon-btn" aria-label="Settings: categories and brands" onClick={() => go('/settings')}>
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
-          </button>
-        </div>
-        <div className="seg group-seg" role="tablist" aria-label="Makeup or skincare">
+        <div className="group-tabs" role="tablist" aria-label="Makeup or skincare">
           {GROUPS.map(g => (
             <button key={g.key} type="button" role="tab" aria-selected={g.key === group} className={g.key === group ? 'on' : ''}
               onClick={() => g.key !== group && switchGroup(g.key)}>{g.label}</button>
@@ -196,14 +221,6 @@ export default function ListPage({ items: allItems, error, category, group: grou
             aria-pressed={filter === 'bomb'} aria-label="Only items that weren't for me" title="Only 踩雷 items (not for me)">
             <Bomb size={18} />
           </button>
-          {!skin && (
-            <button type="button" className="fav-filter" onClick={() => go('/match')} aria-label="Find by color" title="Find similar colors from a photo">
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14.5 4.5l5 5" /><path d="M16.8 2.2a2.1 2.1 0 013 3l-2.3 2.3-3-3z" /><path d="M14.5 6.5L5 16v3h3l9.5-9.5" />
-                <circle cx="5.5" cy="19.5" r="1" fill="currentColor" />
-              </svg>
-            </button>
-          )}
           <select className="select" value={sort} onChange={e => setSort(e.target.value as Sort)}>
             {skin ? <option value="use">Use-by</option> : <option value="hue">By color</option>}
             <option value="new">Newest</option>
@@ -235,7 +252,7 @@ export default function ListPage({ items: allItems, error, category, group: grou
         <div className="empty">
           <div className="big">🧴</div>
           No {group} categories yet.
-          <div style={{ marginTop: 14 }}><button className="btn primary" onClick={() => go(`/settings?g=${group}`)}>Set up {group} categories</button></div>
+          <div style={{ marginTop: 14 }}><button className="btn primary" onClick={() => go('/settings')}>Set up {group} categories</button></div>
         </div>
       )}
       {!error && items && cats.length > 0 && visible.length === 0 && (
@@ -318,11 +335,32 @@ export default function ListPage({ items: allItems, error, category, group: grou
 
       </div>
 
-      <button className="fab" aria-label="Add" onClick={() => setAdding(true)}>+</button>
+      <nav className="tabbar" aria-label="Main">
+        <button type="button" className="on" aria-current="page" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M4 10h16M4 15h16" /></svg>
+          <span>Collection</span>
+        </button>
+        <button type="button" onClick={() => go('/match')}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5" /><path d="M16.8 2.2a2.1 2.1 0 013 3l-2.3 2.3-3-3z" /><path d="M14.5 6.5L5 16v3h3l9.5-9.5" /></svg>
+          <span>Match</span>
+        </button>
+        <button type="button" className="tb-add" aria-label="Add" onClick={() => setAdding(true)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+        <button type="button" onClick={() => go(skin ? '/chart?c=all' : `/chart?c=${cat}${favOnly ? '&fav=1' : ''}`)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M3 10h18M9 10v10M15 10v10" /></svg>
+          <span>Charts</span>
+        </button>
+        <button type="button" onClick={() => go(skin ? '/settings?g=skincare' : '/settings')}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
 
       {open && (
         <DetailSheet p={open} onClose={() => setOpenId(null)}
           onDeleted={async () => { setOpenId(null); await onChanged() }} onChanged={onChanged}
+          others={allItems} onPick={setOpenId}
           nav={openIndex < 0 ? undefined : {
             index: openIndex,
             total: visible.length,
@@ -373,16 +411,32 @@ function SkinRow({ p, onOpen }: { p: Product; onOpen: () => void }) {
     <button className={'skin-row' + (p.bomb ? ' is-bomb' : '') + (p.quantity === 0 ? ' used-up' : '')} onClick={onOpen}
       title={[p.brand, p.name, p.shadeName].filter(Boolean).join(' · ')}>
       <span className="sr-pic">
-        {p.imagePath ? <img src={p.imagePath} alt="" loading="lazy" /> : <span className="sr-nopic">🧴</span>}
+        <SquareRing used={s.used} level={s.level} />
+        <span className="sr-photo">{p.imagePath ? <img src={p.imagePath} alt="" loading="lazy" /> : <span className="sr-nopic">🧴</span>}</span>
         {p.favorite && <span className="sr-mark fav"><Heart filled size={12} /></span>}
         {p.bomb && <span className="sr-mark"><Bomb size={13} /></span>}
       </span>
       <span className="sr-info">
         <span className="lr-brand">{p.brand || categoryOf(p.category).label}</span>
         <span className="sr-name">{[p.name, p.shadeName].filter(Boolean).join(' · ') || p.brand}<Qty p={p} /></span>
-        {s.used != null && <span className="sr-bar"><i className={s.level} style={{ width: `${Math.max(4, s.used * 100)}%` }} /></span>}
+        <span className="sr-sub">{s.sub}</span>
       </span>
-      <span className={'sr-status ' + s.level}><span className="dot" />{s.short}</span>
+      <span className={'sr-status ' + s.level}>{s.short}</span>
     </button>
+  )
+}
+
+/**
+ * Rounded-square progress ring around a skincare picture: fills clockwise from the top middle as the time
+ * after opening runs out. Full red once expired; just the pale track when unopened.
+ */
+const RING_PATH = 'M28 2.5H44a9.5 9.5 0 0 1 9.5 9.5V44a9.5 9.5 0 0 1-9.5 9.5H12A9.5 9.5 0 0 1 2.5 44V12A9.5 9.5 0 0 1 12 2.5Z'
+function SquareRing({ used, level }: { used: number | null; level: string }) {
+  const pct = level === 'past' ? 100 : used == null ? 0 : Math.max(3, used * 100)
+  return (
+    <svg className="sr-ring" viewBox="0 0 56 56" aria-hidden="true">
+      <path d={RING_PATH} className="track" />
+      {pct > 0 && <path d={RING_PATH} className={'fill ' + level} pathLength={100} strokeDasharray={`${pct} 100`} />}
+    </svg>
   )
 }

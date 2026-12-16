@@ -16,11 +16,11 @@ type Mode = 'one' | 'palette'
  * Find by color: pick a color (or a palette's colors) from a photo, a picture found online,
  * or the color picker, and see which of your own makeup comes closest.
  */
-export default function MatchPage({ items, onChanged }: { items: Product[] | null; onChanged: () => Promise<void> }) {
-  const [mode, setMode] = useState<Mode>('one')
+export default function MatchPage({ items, onChanged, start }: { items: Product[] | null; onChanged: () => Promise<void>; start?: string[] }) {
+  const [mode, setMode] = useState<Mode>(start && start.length > 1 ? 'palette' : 'one')
   const [src, setSrc] = useState<string | null>(null)
-  const [color, setColor] = useState<string | null>(null)
-  const [colors, setColors] = useState<string[]>([])
+  const [color, setColor] = useState<string | null>(start?.length === 1 ? start[0] : null)
+  const [colors, setColors] = useState<string[]>(start && start.length > 1 ? start : [])
   const [sel, setSel] = useState(0)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -30,7 +30,9 @@ export default function MatchPage({ items, onChanged }: { items: Product[] | nul
   const [configured, setConfigured] = useState<boolean | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
-  const [shown, setShown] = useState<{ mode: Mode; colors: string[]; cats: string[] } | null>(null)
+  // opened from an item's "See all": start with its colors already searched
+  const [shown, setShown] = useState<{ mode: Mode; colors: string[]; cats: string[] } | null>(() =>
+    start?.length ? { mode: start.length > 1 ? 'palette' : 'one', colors: start, cats: start.length > 1 ? categoriesIn('makeup').filter(c => c.multi).map(c => c.key) : [] } : null)
   const [openId, setOpenId] = useState<string | null>(null)
 
   const cats = categoriesIn('makeup')
@@ -269,7 +271,8 @@ export default function MatchPage({ items, onChanged }: { items: Product[] | nul
 
       {open && (
         <DetailSheet p={open} onClose={() => setOpenId(null)}
-          onDeleted={async () => { setOpenId(null); await onChanged() }} onChanged={onChanged} />
+          onDeleted={async () => { setOpenId(null); await onChanged() }} onChanged={onChanged}
+          others={items} onPick={setOpenId} />
       )}
     </div>
   )

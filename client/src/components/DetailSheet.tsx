@@ -1,9 +1,13 @@
 import { UNOPENED_SHELF_MONTHS, agoText, formatDate, todayIso, tooOldUnopened, useBy } from '../dates'
 import { Bomb } from './Bomb'
-import { useEffect, useRef, useState, type TouchEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { api } from '../api'
 import { renderProductCard } from '../cards'
-import type { Product } from '../types'
+import { itemGroup, type Product } from '../types'
+import { matchColor, matchPalette } from '../match'
+import { isMulti } from '../layout'
+import FinishLayer from './FinishLayer'
+import PaletteGrid from './PaletteGrid'
 import Sheet from './Sheet'
 import SwatchCard from './SwatchCard'
 import SaveImageOverlay from './SaveImageOverlay'
@@ -24,13 +28,17 @@ export interface DetailNav {
   onNext?: () => void
 }
 
-export default function DetailSheet({ p, onClose, onDeleted, onChanged, nav }: {
+export default function DetailSheet({ p, onClose, onDeleted, onChanged, nav, others, onPick }: {
   p: Product
   onClose: () => void
   onDeleted: () => void
   /** reload the list after a change made here (the heart) */
   onChanged?: () => Promise<void>
   nav?: DetailNav
+  /** the rest of the collection, for "Close in your collection" */
+  others?: Product[] | null
+  /** open another item (tapping a close match) */
+  onPick?: (id: string) => void
 }) {
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -146,6 +154,8 @@ export default function DetailSheet({ p, onClose, onDeleted, onChanged, nav }: {
       {p.imagePath && !p.noColor && <img className="d-photo" src={p.imagePath} alt="" />}
       <SwatchCard p={p} />
 
+      <CloseMatches p={p} others={others} onPick={onPick} />
+
       {(p.channel || orig || paid || p.notes || p.openedOn || p.batchCode || p.manufacturedOn || p.paoMonths || qty !== 1) && (
         <dl className="kv">
           {qty !== 1 && <><dt>Have</dt><dd>{qty === 0 ? <span className="sub-val">Used up</span> : <>{qty} <span className="sub-val">· {p.openedOn ? `1 open + ${qty - 1} unopened` : 'all unopened'}</span></>}</dd></>}
@@ -212,5 +222,40 @@ export function Heart({ filled, size = 22 }: { filled: boolean; size?: number })
       fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
       <path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" />
     </svg>
+  )
+}
+
+/**
+ * The four items in your own makeup whose color is nearest to this one (one color: nearest pan of anything;
+ * a palette: the palettes that look most alike). "See all" opens Find by color with these colors.
+ */
+function CloseMatches({ p, others, onPick }: { p: Product; others?: Product[] | null; onPick?: (id: string) => void }) {
+  const hexes = p.noColor ? [] : p.swatches.map(s => s.hex).filter((h): h is string => !!h)
+  const multi = !p.noColor && isMulti(p)
+  const close = useMemo(() => {
+    if (!others || !hexes.length || itemGroup(p) !== 'makeup') return []
+    const pool = others.filter(o => o.id !== p.id && itemGroup(o) === 'makeup' && o.quantity !== 0)
+    if (multi) return matchPalette(hexes, pool.filter(o => isMulti(o)), 4).filter(m => m.score > .35).map(m => ({ p: m.p, hex: null as string | null, pan: -1 }))
+    return matchColor(hexes[0], pool, 4, 12).map(m => ({ p: m.p, hex: m.hex, pan: m.pan }))
+  }, [p, others]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!close.length) return null
+  return (
+    <section className="close">
+      <div className="close-head">
+        <span className="cap-label">Close in your collection</span>
+        <button type="button" className="cap-link" onClick={() => go(`/match?hex=${hexes.map(h => h.replace('#', '')).join(',')}`)}>See all</button>
+      </div>
+      <div className="close-row">
+        {close.map(m => (
+          <button key={m.p.id} type="button" className="close-item" onClick={() => onPick?.(m.p.id)}>
+            <span className={'close-sw' + (m.hex ? '' : ' pal')} style={m.hex ? { background: m.hex } : undefined}>
+              {m.hex ? <FinishLayer finish={m.p.swatches[m.pan]?.finish} /> : <PaletteGrid p={m.p} />}
+            </span>
+            <span className="close-name">{m.p.shadeName || m.p.name}</span>
+            <span className="close-brand">{m.p.brand}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
