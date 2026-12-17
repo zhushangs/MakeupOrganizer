@@ -695,3 +695,5 @@ body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Helvetica Neue", 
   .sr-ring .track { fill: var(--surface); }
   .tabbar .tb-add { box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
 }
+/* the "other %" chip is a <label>: keep it out of the caps field-label style */
+.field label.disc { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: inherit; }

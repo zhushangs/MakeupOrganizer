@@ -225,13 +225,13 @@ export default function EditPage({ items, brands, settings, onSaveSettings, exis
           <div className="discounts" role="group" aria-label="Discount">
             {DISCOUNTS.map(d => (
               <button key={d.off} type="button" className={'disc' + (discount === d.off ? ' on' : '')} onClick={() => { setCustomOff(''); applyDiscount(d.off) }}>
-                <small>{d.zh}</small>{d.off}%
+                {d.off}%<small>off</small>
               </button>
             ))}
             <label className={'disc custom' + (discount != null && customOff ? ' on' : '')}>
-              <small>other</small>
               <span><input inputMode="decimal" value={customOff} placeholder="__" aria-label="Other % off"
                 onChange={e => { setCustomOff(e.target.value); const n = parseFloat(e.target.value); applyDiscount(Number.isFinite(n) ? n : null) }} />%</span>
+              <small>other</small>
             </label>
           </div>
           </div>

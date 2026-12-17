@@ -120,7 +120,7 @@ export function lifeStatus(p: { openedOn?: string | null; paoMonths?: number | n
   return { used, level: 'ok', short: `${left} mo`, order: left, sub: opened }
 }
 
-/** "20% off" chips for the price fields, with the Chinese way of saying it (八折 = 20% off) */
-export const DISCOUNTS: { off: number; zh: string }[] = [
-  { off: 10, zh: '9折' }, { off: 15, zh: '85折' }, { off: 20, zh: '8折' }, { off: 25, zh: '75折' }, { off: 30, zh: '7折' },
+/** "20% off" chips for the price fields */
+export const DISCOUNTS: { off: number }[] = [
+  { off: 10 }, { off: 15 }, { off: 20 }, { off: 25 }, { off: 30 },
 ]
