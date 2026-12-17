@@ -115,6 +115,12 @@ export default function ListPage({ items: allItems, error, category, group: grou
   const open = allItems?.find(p => p.id === openId)
   // position in the list as shown (current category, search and sort), for swiping between items
   const openIndex = open ? visible.findIndex(p => p.id === open.id) : -1
+  // fetch the photos of the items on either side now, so swiping to them doesn't wait for the picture
+  useEffect(() => {
+    if (openIndex < 0) return
+    for (const p of [visible[openIndex - 1], visible[openIndex + 1]])
+      if (p?.imagePath && !p.noColor) new Image().src = p.imagePath
+  }, [openIndex, visible])
 
   // Swipe left/right on the list to go to the next/previous category (same order as the chips)
   const swipeStart = useRef<{ x: number; y: number; t: number } | null>(null)

@@ -151,7 +151,7 @@ export default function DetailSheet({ p, onClose, onDeleted, onChanged, nav, oth
         </div>
       )}
       {/* without a color card the card itself shows the photo, so don't repeat it */}
-      {p.imagePath && !p.noColor && <img className="d-photo" src={p.imagePath} alt="" />}
+      {p.imagePath && !p.noColor && <ProductPhoto key={p.imagePath} src={p.imagePath} />}
       <SwatchCard p={p} />
 
       <CloseMatches p={p} others={others} onPick={onPick} />
@@ -257,5 +257,20 @@ function CloseMatches({ p, others, onPick }: { p: Product; others?: Product[] | 
         ))}
       </div>
     </section>
+  )
+}
+
+/**
+ * The product photo above the color card. Its box has a fixed height from the start, so the card below
+ * doesn't jump down when a picture that isn't cached yet arrives; the picture fades in instead.
+ */
+function ProductPhoto({ src }: { src: string }) {
+  const [loaded, setLoaded] = useState(false)
+  return (
+    <div className={'d-photo' + (loaded ? ' loaded' : '')}>
+      <img src={src} alt="" decoding="async"
+        ref={el => { if (el?.complete && el.naturalWidth && !loaded) setLoaded(true) }}
+        onLoad={() => setLoaded(true)} />
+    </div>
   )
 }
