@@ -58,6 +58,7 @@ start.bat                    LEGACY: starts the old ASP.NET Core version
 - **Discount**: under the prices, tap **10% / 15% / 20% / 25% / 30%** or type another % to fill in the price paid from the original (or the original from the price paid). The details show the % off.
 - **Favorites**: tap the ♡ in an item's details to mark it as something you like (tap again to unmark). The ♡ button next to the search box shows only hearted items, in whichever category is selected; the chip counts and **Charts** follow it.
 - **Close in your collection** (in a makeup item's details): the four items in your collection whose color is nearest (for a palette, the palettes that look most alike); tap one to open it, or **See all** to open Find by color with this color.
+- In the details, the product photo has its space reserved and fades in when it arrives, so the color card doesn't jump; the photos of the previous and next item are fetched ahead.
 - Item details open as a sheet: swipe left/right (or use ‹ ›) for the next/previous item in the list as shown (same category, search and sort), and swipe down to close it.
 - **By color** sorts the way eyes see color (CIE Lab): by family — Nude, Pink, Coral, Red, Berry, Purple, Brown, Gold, then green, blue and neutrals — and light to dark inside each family. A palette counts as the average of all its pans.
 - **Find by color** (**Match** in the bottom bar): take or choose a photo, or search online, then pick a color (or use the color picker / a hex code). **One color** lists your items with the closest color, closest first, using CIEDE2000 (ΔE under 2 = almost the same, under 5 = very close, under 10 = similar); every pan of a palette counts. **Palette** picks the photo's main colors for you (edit, add or remove them) and ranks your palettes by how many of those colors they have, plus singles that fill a color your closest palette lacks. **Look in** limits the categories. Finish doesn't change the order; it's shown as a tag. Photos from the phone aren't uploaded.
@@ -92,6 +93,10 @@ Everything runs on Cloudflare's free tier: the Worker serves the app and the API
    ```
    `setup` copies `wrangler.example.toml` to `wrangler.toml` (your own copy, not committed), fills in your database id, and prints the address, e.g. `https://makeup-organizer.<your-subdomain>.workers.dev`.
 4. Open the address on your phone and **Add to Home Screen**.
+
+**Finding the address later**: it's printed again at the end of every `deploy.bat` run, and shown in the Cloudflare dashboard under Workers & Pages → makeup-organizer.
+
+**Re-adding the Home Screen shortcut** (for example to pick up a new app icon, which iPhone caches): delete the shortcut, open the address in Safari, Share → **Add to Home Screen**. Your items and pictures are stored in Cloudflare, not on the phone, so nothing is lost; you may have to enter the password once more (the Home Screen app keeps its own sign-in), and the card/list view and sort choices go back to the defaults.
 
 ### Image search (Serper)
 
